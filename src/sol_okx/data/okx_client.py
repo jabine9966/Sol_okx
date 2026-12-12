@@ -7,7 +7,6 @@ from __future__ import annotations
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
-from urllib.parse import urlencode
 
 import requests
 
@@ -102,6 +101,48 @@ class OKXPublicClient:
                 ts = int(row[0])
                 page_ts.append(ts)
                 # OKX history candle response: ts,o,h,l,c,vol,volCcy,volCcyQuote,confirm
+                if ts >= start_ms and str(row[-1]) == "1":
+                    rows[ts] = row
+
+            oldest = min(page_ts)
+            if oldest <= start_ms or after == str(oldest):
+                break
+            after = str(oldest)
+
+        return [rows[ts] for ts in sorted(rows)]
+
+    def fetch_history_mark_price_candles(
+        self,
+        inst_id: str,
+        bar: str,
+        days: int = 180,
+        limit: int = 100,
+    ) -> list[list[str]]:
+        """Fetch complete OKX historical mark-price candles."""
+        if not 1 <= limit <= 100:
+            raise ValueError("Use a conservative page limit from 1 to 100.")
+        start_ms = self._utc_ms_days_ago(days)
+        rows: dict[int, list[str]] = {}
+        after: str | None = None
+
+        while True:
+            params: dict[str, Any] = {
+                "instId": inst_id,
+                "bar": bar,
+                "limit": str(limit),
+            }
+            if after is not None:
+                params["after"] = after
+            page = self._get("/api/v5/market/history-mark-price-candles", params)
+            if not page:
+                break
+
+            page_ts = []
+            for row in page:
+                if len(row) < 6:
+                    continue
+                ts = int(row[0])
+                page_ts.append(ts)
                 if ts >= start_ms and str(row[-1]) == "1":
                     rows[ts] = row
 
