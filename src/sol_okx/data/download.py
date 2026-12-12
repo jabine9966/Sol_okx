@@ -86,6 +86,22 @@ def main() -> None:
             "file": str(funding_path),
         }
 
+    if data_cfg.get("include_mark_price_candles", True):
+        mark_rows = client.fetch_history_mark_price_candles(
+            inst_id=inst_id,
+            bar=data_cfg["execution_interval"],
+            days=days,
+            limit=int(data_cfg["page_limit"]),
+        )
+        if not mark_rows:
+            raise RuntimeError("No OKX mark-price history returned")
+        mark_path = out_dir / f"{inst_id.replace('-', '_')}_mark_{data_cfg['execution_interval']}.csv"
+        with mark_path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(["ts", "open", "high", "low", "close", "confirm"])
+            writer.writerows(mark_rows)
+        manifest["mark_price"] = {"rows": len(mark_rows), "file": str(mark_path)}
+
     manifest_path = out_dir / "manifest.json"
     manifest_path.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
