@@ -1,0 +1,33 @@
+name: OKX data collection
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "History lookback in calendar days"
+        required: true
+        default: "180"
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Download OKX history
+        run: python -m src.sol_okx.data.download --days "${{ inputs.days }}"
+      - name: Upload temporary research dataset
+        uses: actions/upload-artifact@v4
+        with:
+          name: okx-sol-swap-history
+          path: data/tmp/
+          retention-days: 3
