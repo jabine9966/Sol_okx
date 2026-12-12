@@ -1,6 +1,12 @@
 name: OKX data collection
 
 on:
+  push:
+    paths:
+      - ".github/workflows/data-smoke-test.yml"
+      - "src/sol_okx/data/**"
+      - "config/research.yaml"
+      - "requirements.txt"
   workflow_dispatch:
     inputs:
       days:
@@ -24,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
       - name: Download OKX history
-        run: python -m src.sol_okx.data.download --days "${{ inputs.days }}"
+        run: python -m src.sol_okx.data.download --days "${{ inputs.days || '7' }}"
       - name: Upload temporary research dataset
         uses: actions/upload-artifact@v4
         with:
