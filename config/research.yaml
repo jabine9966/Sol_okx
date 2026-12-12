@@ -39,6 +39,5 @@ validation:
 
 storage:
   temporary_dir: data/tmp
-  normalized_dir: data/processed
   reports_dir: reports
   cleanup_temporary_after_success: true
